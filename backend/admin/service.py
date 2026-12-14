@@ -63,9 +63,9 @@ DEFAULT_SETTINGS: List[Dict[str, Any]] = [
     },
     {
         "key": "session_timeout_minutes",
-        "value": "1440",
+        "value": "1",
         "category": "Security",
-        "description": "Duration in minutes before JWT bearer tokens expire (default 24h).",
+        "description": "Duration in minutes before JWT bearer tokens and page sessions expire (default 1 min).",
     },
     {
         "key": "min_password_length",

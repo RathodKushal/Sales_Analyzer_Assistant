@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { SESSION_EXPIRED_FLAG_KEY, SECURITY_BLOCK_KEY } from '../utils/session';
 import {
   HiOutlineCommandLine,
   HiOutlineSparkles,
@@ -26,6 +27,23 @@ export default function LoginPage() {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState(() => {
+    const expiredFlag = sessionStorage.getItem(SESSION_EXPIRED_FLAG_KEY) === '1';
+    return Boolean(location.state?.sessionExpired || expiredFlag);
+  });
+  const [securityBlockNotice, setSecurityBlockNotice] = useState(() => {
+    return location.state?.securityBlocked || sessionStorage.getItem(SECURITY_BLOCK_KEY) || '';
+  });
+
+  useEffect(() => {
+    if (sessionExpiredNotice) {
+      sessionStorage.removeItem(SESSION_EXPIRED_FLAG_KEY);
+    }
+    if (securityBlockNotice) {
+      sessionStorage.removeItem(SECURITY_BLOCK_KEY);
+    }
+  }, [sessionExpiredNotice, securityBlockNotice]);
 
   const rolePresets = [
     {
@@ -109,6 +127,8 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSessionExpiredNotice(false);
+    setSecurityBlockNotice('');
     setLoading(true);
 
     try {
@@ -279,6 +299,20 @@ export default function LoginPage() {
                 })}
               </div>
             </div>
+
+            {securityBlockNotice && !error && (
+              <div className="p-3 mb-4 bg-rose-500/15 border border-rose-500/35 text-rose-300 rounded-xl text-xs flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping shrink-0" />
+                <span>{securityBlockNotice}</span>
+              </div>
+            )}
+
+            {sessionExpiredNotice && !securityBlockNotice && !error && (
+              <div className="p-3 mb-4 bg-amber-500/10 border border-amber-500/30 text-amber-300 rounded-xl text-xs flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                <span>Your 1-minute session has expired. Please sign in again.</span>
+              </div>
+            )}
 
             {error && (
               <div className="p-3 mb-4 bg-red-500/10 border border-red-500/25 text-red-400 rounded-xl text-xs flex items-center gap-2">

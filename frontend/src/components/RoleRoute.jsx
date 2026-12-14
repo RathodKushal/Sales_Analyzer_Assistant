@@ -41,17 +41,23 @@ export function getHomeDashboardForUser(user) {
   return '/dashboard';
 }
 
-export default function RoleRoute({ allowedRoles = [], children }) {
+export default function RoleRoute({ allowedRoles = [], blockedRoles = [], children }) {
   const { user, isAuthenticated, loading } = useAuth();
   const hasNotified = useRef(false);
 
   const role = (user?.role || '').toLowerCase();
   const username = (user?.username || '').toLowerCase();
 
-  // Strict matching: Only users with matching role/username are authorized
+  const normalizedAllowed = allowedRoles.map((r) => r.toLowerCase());
+  const normalizedBlocked = blockedRoles.map((r) => r.toLowerCase());
+
+  // Strict matching: allow explicit allowedRoles, or deny explicit blockedRoles
   const isAuthorized =
-    allowedRoles.map((r) => r.toLowerCase()).includes(role) ||
-    allowedRoles.map((r) => r.toLowerCase()).includes(username);
+    normalizedAllowed.length > 0
+      ? normalizedAllowed.includes(role) || normalizedAllowed.includes(username)
+      : normalizedBlocked.length > 0
+        ? !normalizedBlocked.includes(role) && !normalizedBlocked.includes(username)
+        : true;
 
   const homePath = getHomeDashboardForUser(user);
 

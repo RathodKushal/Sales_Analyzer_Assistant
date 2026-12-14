@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
-import { Toaster } from 'react-hot-toast';
 import FullPageCRMCanvas from './FullPageCRMCanvas';
 import DashboardAtmosphere from './DashboardAtmosphere';
 
@@ -63,21 +62,6 @@ export default function Layout() {
           <Outlet />
         </div>
       </main>
-
-      <Toaster 
-        position="bottom-right" 
-        toastOptions={{
-          style: {
-            background: 'rgba(15, 18, 30, 0.9)',
-            backdropFilter: 'blur(20px)',
-            color: '#f4f4f5',
-            border: '1px solid rgba(255,255,255,0.15)',
-            boxShadow: '0 12px 40px rgba(0,0,0,0.8)',
-            fontSize: '14px',
-            borderRadius: '14px'
-          }
-        }}
-      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute, { getHomeDashboardForUser } from './components/RoleRoute';
@@ -21,12 +22,27 @@ import PurchaseOrderItemsDashboardPage from './pages/PurchaseOrderItemsDashboard
 import QualityInspectionsDashboardPage from './pages/QualityInspectionsDashboardPage';
 import BillingPage from './pages/BillingPage';
 
+const SPECIALIZED_ROLES = [
+  'manufacturers',
+  'manufacturer',
+  'inventory',
+  'inventory_manager',
+  'purchase_order_items',
+  'purchase_manager',
+  'quality_inspections',
+  'qa_inspector',
+];
+
 /**
  * RootRedirect Component
- * Directs each authenticated user strictly to their own home dashboard.
+ * Directs each authenticated user strictly to their own home dashboard,
+ * or to /login if not authenticated.
  */
 function RootRedirect() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
   const target = getHomeDashboardForUser(user);
   return <Navigate to={target} replace />;
 }
@@ -135,13 +151,62 @@ export default function App() {
                 </RoleRoute>
               }
             />
-            <Route path="/customers" element={<CustomersPage />} />
-            <Route path="/orders" element={<OrdersPage />} />
-            <Route path="/products" element={<ProductsPage />} />
-            <Route path="/discount-ai" element={<DiscountAIPage />} />
-            <Route path="/hype-ai" element={<ProductHypePage />} />
-            <Route path="/forecast" element={<ForecastPage />} />
-            <Route path="/demand" element={<DemandPage />} />
+            <Route
+              path="/customers"
+              element={
+                <RoleRoute blockedRoles={SPECIALIZED_ROLES}>
+                  <CustomersPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="/orders"
+              element={
+                <RoleRoute blockedRoles={['admin', ...SPECIALIZED_ROLES]}>
+                  <OrdersPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="/products"
+              element={
+                <RoleRoute blockedRoles={SPECIALIZED_ROLES}>
+                  <ProductsPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="/discount-ai"
+              element={
+                <RoleRoute blockedRoles={['admin', ...SPECIALIZED_ROLES]}>
+                  <DiscountAIPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="/hype-ai"
+              element={
+                <RoleRoute blockedRoles={['admin', ...SPECIALIZED_ROLES]}>
+                  <ProductHypePage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="/forecast"
+              element={
+                <RoleRoute blockedRoles={SPECIALIZED_ROLES}>
+                  <ForecastPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="/demand"
+              element={
+                <RoleRoute blockedRoles={['admin', ...SPECIALIZED_ROLES]}>
+                  <DemandPage />
+                </RoleRoute>
+              }
+            />
 
             {/* Root Landing Route — redirects each role strictly to their own dashboard */}
             <Route path="/" element={<RootRedirect />} />
@@ -150,6 +215,20 @@ export default function App() {
           {/* Catch-all — redirects to user's home dashboard */}
           <Route path="*" element={<RootRedirect />} />
         </Routes>
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            style: {
+              background: 'rgba(15, 18, 30, 0.9)',
+              backdropFilter: 'blur(20px)',
+              color: '#f4f4f5',
+              border: '1px solid rgba(255,255,255,0.15)',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.8)',
+              fontSize: '14px',
+              borderRadius: '14px',
+            },
+          }}
+        />
       </AuthProvider>
     </BrowserRouter>
   );

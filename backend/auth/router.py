@@ -4,12 +4,14 @@ Auth Router — Registration & Login Endpoints
 Handles user creation, login (JWT issuance), and profile retrieval.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from backend.config import get_settings
 from backend.database import get_db
+from backend.admin.models import SystemSetting
 from backend.auth.models import User
 from backend.auth.schemas import UserRegister, UserLogin, UserResponse, TokenResponse
 from backend.auth.utils import (
@@ -63,6 +65,23 @@ def register(payload: UserRegister, db: Session = Depends(get_db)):
     return user
 
 
+def _get_session_timeout_minutes(db: Session) -> float:
+    """Read session timeout in minutes from SystemSetting, falling back to config."""
+    default_minutes = float(get_settings().ACCESS_TOKEN_EXPIRE_MINUTES)
+    setting = (
+        db.query(SystemSetting)
+        .filter(SystemSetting.key == "session_timeout_minutes")
+        .first()
+    )
+    if not setting or not setting.value:
+        return default_minutes
+    try:
+        parsed = float(setting.value)
+        return parsed if parsed > 0 else default_minutes
+    except ValueError:
+        return default_minutes
+
+
 @router.post(
     "/login",
     response_model=TokenResponse,
@@ -72,7 +91,7 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
     """
     Authenticate with username and password.
     Supports case-insensitive matching for username or email.
-    Returns a JWT access token valid for 24 hours.
+    Returns a JWT access token valid for the configured session timeout (default 1 minute).
     """
     uname_lower = payload.username.strip().lower()
     user = db.query(User).filter(
@@ -105,11 +124,17 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    # Issue JWT
-    token = create_access_token(data={"sub": user.username, "role": user.role})
+    # Issue JWT using configured session timeout (1 minute by default)
+    timeout_minutes = _get_session_timeout_minutes(db)
+    expires_delta = timedelta(minutes=timeout_minutes)
+    token = create_access_token(
+        data={"sub": user.username, "role": user.role},
+        expires_delta=expires_delta,
+    )
 
     return TokenResponse(
         access_token=token,
+        expires_in_seconds=max(1, int(round(timeout_minutes * 60))),
         user=UserResponse.model_validate(user),
     )
 

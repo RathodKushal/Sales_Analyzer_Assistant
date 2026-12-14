@@ -1,5 +1,6 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { formatRemainingTime } from '../utils/session';
 import {
   HiOutlineUsers,
   HiOutlineShoppingCart,
@@ -16,10 +17,11 @@ import {
   HiOutlineDocumentCheck,
   HiOutlineCheckBadge,
   HiOutlineReceiptPercent,
+  HiOutlineClock,
 } from 'react-icons/hi2';
 
 export default function Sidebar() {
-  const { user, logout } = useAuth();
+  const { user, logout, remainingSeconds } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -338,7 +340,7 @@ export default function Sidebar() {
         )}
       </nav>
 
-      {/* Footer: User Profile + Logout */}
+      {/* Footer: User Profile + Session Timer + Logout */}
       <div className="px-4 mt-auto pt-3 border-t border-white/5">
         <div className="p-3 rounded-xl bg-zinc-900/40 border border-white/10 flex items-center gap-3 mb-2 backdrop-blur-xl">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-500/20 to-violet-500/20 border border-white/10 flex items-center justify-center text-xs font-bold text-cyan-300 shadow-inner">
@@ -351,6 +353,17 @@ export default function Sidebar() {
             <div className="text-[10px] text-zinc-400 truncate capitalize">
               Role: {user?.role || 'viewer'}
             </div>
+          </div>
+          <div
+            title="Session remaining time"
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-mono font-semibold shrink-0 ${
+              remainingSeconds <= 15
+                ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 animate-pulse'
+                : 'bg-cyan-500/10 border-cyan-500/25 text-cyan-300'
+            }`}
+          >
+            <HiOutlineClock size={12} />
+            <span>{formatRemainingTime(remainingSeconds)}</span>
           </div>
         </div>
         <button

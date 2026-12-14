@@ -45,4 +45,5 @@ class TokenResponse(BaseModel):
     """Schema for the JWT token response after login."""
     access_token: str
     token_type: str = "bearer"
+    expires_in_seconds: int = 60
     user: UserResponse

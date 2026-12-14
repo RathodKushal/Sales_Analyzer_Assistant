@@ -6,6 +6,12 @@
  */
 
 import axios from 'axios';
+import {
+  clearSessionStorage,
+  isSessionExpired,
+  SESSION_EXPIRED_EVENT,
+  SESSION_EXPIRED_FLAG_KEY,
+} from '../utils/session';
 
 const API_BASE_URL = '/api';
 
@@ -16,13 +22,25 @@ const client = axios.create({
   },
 });
 
-// ── Request Interceptor: Attach JWT ─────────────────────
+// ── Request Interceptor: Attach JWT & Enforce Session Expiry ──
 client.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('access_token');
-    if (token) {
+    const isAuthRequest =
+      config.url?.includes('/auth/login') || config.url?.includes('/auth/register');
+    const token = sessionStorage.getItem('access_token');
+
+    if (token && !isAuthRequest) {
+      if (isSessionExpired(token)) {
+        clearSessionStorage();
+        sessionStorage.setItem(SESSION_EXPIRED_FLAG_KEY, '1');
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+        return Promise.reject(new axios.Cancel('Session expired'));
+      }
+      config.headers.Authorization = `Bearer ${token}`;
+    } else if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -32,9 +50,14 @@ client.interceptors.request.use(
 client.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('user');
+    const isAuthRequest =
+      error.config?.url?.includes('/auth/login') ||
+      error.config?.url?.includes('/auth/register');
+
+    if (error.response?.status === 401 && !isAuthRequest) {
+      clearSessionStorage();
+      sessionStorage.setItem(SESSION_EXPIRED_FLAG_KEY, '1');
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
       // Only redirect if not already on login page
       if (!window.location.pathname.includes('/login')) {
         window.location.href = '/login';
